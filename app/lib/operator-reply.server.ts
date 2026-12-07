@@ -19,6 +19,8 @@ export async function sendOperatorReply(input: {
   tenantSlug: string
   contactId: string
   text: string
+  /** Só a resposta manual da Central passa `true`. Mensagem automática (confirmação) não assume. */
+  assumir?: boolean
 }): Promise<OperatorReplyResult> {
   const text = input.text.trim()
   if (!text) {
@@ -74,10 +76,12 @@ export async function sendOperatorReply(input: {
   })
   // Humano falou na conversa = humano assumiu (A22, DGC-580). Mesmo efeito de clicar "Assumir":
   // o robô se cala. Só sai de open/needs_human; nunca reabre conversa fechada nem mexe em human.
-  await db.conversation.updateMany({
-    where: { id: conversation.id, status: { in: ['open', 'needs_human'] } },
-    data: { status: 'human' },
-  })
+  if (input.assumir === true) {
+    await db.conversation.updateMany({
+      where: { id: conversation.id, status: { in: ['open', 'needs_human'] } },
+      data: { status: 'human' },
+    })
+  }
 
   // O DESFECHO CONTADO COMO ELE É.
   //
