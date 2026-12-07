@@ -72,6 +72,12 @@ export async function sendOperatorReply(input: {
     where: { id: conversation.id },
     data: { updatedAt: new Date() },
   })
+  // Humano falou na conversa = humano assumiu (A22, DGC-580). Mesmo efeito de clicar "Assumir":
+  // o robô se cala. Só sai de open/needs_human; nunca reabre conversa fechada nem mexe em human.
+  await db.conversation.updateMany({
+    where: { id: conversation.id, status: { in: ['open', 'needs_human'] } },
+    data: { status: 'human' },
+  })
 
   // O DESFECHO CONTADO COMO ELE É.
   //
