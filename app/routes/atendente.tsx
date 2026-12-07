@@ -94,6 +94,7 @@ export async function action({ request }: Route.ActionArgs) {
       tenantSlug: operator.tenantSlug,
       contactId,
       text: String(formData.get('text') ?? ''),
+      assumir: true,
     })
     if (!result.ok) {
       // `ambiguous` NÃO é falha: a mensagem pode ter sido entregue. Tratá-lo como erro faria a

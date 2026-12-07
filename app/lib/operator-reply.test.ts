@@ -65,6 +65,35 @@ describe('sendOperatorReply (handoff — Tier 2)', () => {
     expect(msgs[0]?.content).toBe('Olá, aqui é o atendente')
   })
 
+  it('A22: resposta da recepção sem "Assumir" já passa a conversa para human (robô se cala)', async () => {
+    for (const status of ['needs_human', 'open']) {
+      const contactId = `5511${status === 'open' ? '333' : '444'}`
+      const conv = await db.conversation.create({ data: { tenantId, contactId, status } })
+      await sendOperatorReply({ tenantId, tenantSlug: T, contactId, text: 'Oi, é a recepção', assumir: true })
+      const depois = await db.conversation.findUnique({ where: { id: conv.id } })
+      expect(depois?.status).toBe('human')
+    }
+  })
+
+  it('mensagem automática (sem assumir) não muda o status: o robô continua tratando a resposta', async () => {
+    for (const status of ['needs_human', 'open']) {
+      const contactId = `5511${status === 'open' ? '666' : '777'}`
+      const conv = await db.conversation.create({ data: { tenantId, contactId, status } })
+      await sendOperatorReply({ tenantId, tenantSlug: T, contactId, text: 'Confirma amanhã?' })
+      const depois = await db.conversation.findUnique({ where: { id: conv.id } })
+      expect(depois?.status).toBe(status)
+    }
+  })
+
+  it('A22: conversa que já está human continua human', async () => {
+    const conv = await db.conversation.create({
+      data: { tenantId, contactId: '5511555', status: 'human' },
+    })
+    await sendOperatorReply({ tenantId, tenantSlug: T, contactId: '5511555', text: 'de novo', assumir: true })
+    const depois = await db.conversation.findUnique({ where: { id: conv.id } })
+    expect(depois?.status).toBe('human')
+  })
+
   it('conversa fechada não conta como ativa → recusa', async () => {
     await db.conversation.create({ data: { tenantId, contactId: '5511222', status: 'closed' } })
     const r = await sendOperatorReply({ tenantId, tenantSlug: T, contactId: '5511222', text: 'oi' })

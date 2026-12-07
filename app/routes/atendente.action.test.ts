@@ -31,6 +31,7 @@ vi.mock('../lib/operator-reply.server', () => ({
 vi.mock('../db.server', () => ({ db: {} }))
 
 const { action } = await import('./atendente')
+const { sendOperatorReply } = await import('../lib/operator-reply.server')
 
 function responder() {
   const body = new FormData()
@@ -73,5 +74,19 @@ describe('a action carrega a DÚVIDA adiante, não só um erro', () => {
 
     expect(resultado.status).toBe(302)
     expect(resultado.headers.get('location')).toBe('/atendente?contactId=5511999990000')
+  })
+})
+
+describe('A22: só a resposta pela Central assume a conversa', () => {
+  it('a ação reply chama sendOperatorReply com assumir: true', async () => {
+    // Sem isso, apagar `assumir: true` da rota faz o robô voltar a responder por cima da recepção.
+    envio.resultado = { ok: true }
+    vi.mocked(sendOperatorReply).mockClear()
+
+    await responder()
+
+    expect(sendOperatorReply).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-1', contactId: '5511999990000', assumir: true }),
+    )
   })
 })
